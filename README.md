@@ -15,8 +15,20 @@ Needs JDK 17 and the Android SDK (path in `local.properties`).
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-The APK lands in `app/build/outputs/apk/release/`. It is signed with the debug key,
-which is fine for installing it yourself but not for publishing on a store.
+The APK lands in `app/build/outputs/apk/release/`. Without the release key it is unsigned and
+can't be installed: use `./gradlew installDebug` to try the app on a device.
+
+### Release signing
+
+Create `key.properties` in the project root (git ignores it):
+
+```properties
+storeFile=/path/to/key.jks
+storePassword=...
+keyAlias=stillstanding
+```
+
+Keep the key and its password backed up. Android only accepts updates signed with the same key.
 
 ## Adding a skin
 
