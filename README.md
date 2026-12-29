@@ -1,0 +1,24 @@
+# Still Standing
+
+Android HP tracker for any game: set your base HP, then add or remove 1, 5 or 10 with one tap.
+
+- The game is saved, so closing the app doesn't lose it. Undo steps back through changes.
+- Dice: d4 to d100, or any number of sides from 2 to 9999, up to 20 at once.
+- Skins: normal (follows the system light/dark theme), sci-fi, steampunk, futuristic, medieval fantasy.
+- English and French.
+
+## Build
+
+Needs JDK 17 and the Android SDK (path in `local.properties`).
+
+```bash
+./gradlew testDebugUnitTest assembleRelease
+```
+
+The APK lands in `app/build/outputs/apk/release/`. It is signed with the debug key,
+which is fine for installing it yourself but not for publishing on a store.
+
+## Adding a skin
+
+Add an entry to `SkinId` and its colours in `Skins.kt`, then its background and buttons in
+`SkinDrawing.kt` and its HP display in `HpDisplay.kt`.
