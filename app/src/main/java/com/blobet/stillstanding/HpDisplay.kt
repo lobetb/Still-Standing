@@ -1,6 +1,7 @@
 package com.blobet.stillstanding
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -17,17 +18,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -43,16 +48,39 @@ import androidx.compose.ui.unit.min
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Current HP, drawn as whatever object the skin calls for. */
+private const val SKULL_BEHIND = 0.55f
+
+/** How visible the skull is: fully at 0 HP, then dimmer in the background below 0. */
 @Composable
-fun HpDisplay(game: GameState, modifier: Modifier = Modifier) {
+private fun skullStrength(hp: Int, options: SkullOptions): Float {
+    val target = when {
+        !options.shown || hp > 0 -> 0f
+        hp == 0 -> 1f
+        else -> SKULL_BEHIND
+    }
+    val spec = when {
+        !options.shown || !options.animated -> snap<Float>()
+        target == 0f -> tween(300)
+        else -> tween(1600)
+    }
+    return animateFloatAsState(target, spec, label = "skull").value
+}
+
+/**
+ * Current HP, drawn as whatever object the skin calls for.
+ * [name] is read out before the HP when there are several players.
+ */
+@Composable
+fun HpDisplay(player: Player, skull: SkullOptions, modifier: Modifier = Modifier, name: String? = null) {
     val skin = LocalSkin.current
     val fraction by animateFloatAsState(
-        (game.hp.toFloat() / game.baseHp).coerceIn(0f, 1f), tween(350), label = "hp",
+        (player.hp.toFloat() / player.baseHp).coerceIn(0f, 1f), tween(350), label = "hp",
     )
-    val status = stringResource(R.string.hp_status, game.hp, game.baseHp)
+    val skullStrength = skullStrength(player.hp, skull)
+    val hpStatus = stringResource(R.string.hp_status, player.hp, player.baseHp)
+    val status = if (name == null) hpStatus else stringResource(R.string.player_action, name, hpStatus)
     val caption =
-        if (game.hp == 0) stringResource(R.string.fallen) else stringResource(R.string.hp_of, game.baseHp)
+        if (player.hp <= 0) stringResource(R.string.fallen) else stringResource(R.string.hp_of, player.baseHp)
 
     BoxWithConstraints(
         modifier.clearAndSetSemantics {
@@ -62,8 +90,11 @@ fun HpDisplay(game: GameState, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         val side = min(min(maxWidth, maxHeight), 400.dp)
+        // The skull says "fallen" by itself; a blank line keeps the number in place.
+        val skullUp = skull.shown && player.hp <= 0
+        val shownCaption = (if (skullUp) "" else caption).takeIf { side >= 170.dp }
         if (skin.id == SkinId.SCIFI) {
-            SegmentReadout(skin, game.hp, fraction, caption, side)
+            SegmentReadout(skin, player.hp, fraction, shownCaption, side, skullStrength)
         } else {
             Box(Modifier.size(side), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -73,26 +104,29 @@ fun HpDisplay(game: GameState, modifier: Modifier = Modifier) {
                         SkinId.MEDIEVAL -> drawShield(skin, fraction)
                         else -> drawRing(skin, fraction)
                     }
+                    drawSkull(skin.skull, skullStrength, 0.66f)
                 }
                 val onDial = skin.id == SkinId.STEAMPUNK
                 val onShield = skin.id == SkinId.MEDIEVAL
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     HpNumber(
-                        skin, game.hp, side * (if (onDial) 0.74f else 0.9f),
+                        skin, player.hp, side * (if (onDial) 0.74f else 0.9f),
                         when {
                             onDial -> skin.onAccent
                             onShield -> skin.onDamage
                             else -> skin.ink
                         },
                     )
-                    Caption(
-                        caption, side,
-                        when {
-                            onDial -> Color(0xFF5E4122)
-                            onShield -> skin.onDamage
-                            else -> skin.muted
-                        },
-                    )
+                    if (shownCaption != null) {
+                        Caption(
+                            shownCaption, side,
+                            when {
+                                onDial -> Color(0xFF5E4122)
+                                onShield -> skin.onDamage
+                                else -> skin.muted
+                            },
+                        )
+                    }
                     if (onShield) Spacer(Modifier.height(side * 0.10f))
                 }
             }
@@ -100,14 +134,16 @@ fun HpDisplay(game: GameState, modifier: Modifier = Modifier) {
     }
 }
 
+private fun hpText(hp: Int) = hp.toString().replace('-', '−')
+
 /** Sized from the space available rather than the system font size, so it always fits. */
 @Composable
 private fun HpNumber(skin: Skin, hp: Int, space: Dp, color: Color) {
-    val digits = hp.toString().length
-    val height = space * minOf(0.40f, 1.05f / digits)
+    val text = hpText(hp)
+    val height = space * minOf(0.40f, 1.05f / text.length)
     val fontSize = with(LocalDensity.current) { height.toSp() }
     Text(
-        hp.toString(),
+        text,
         color = color, maxLines = 1, softWrap = false,
         style = TextStyle(
             fontFamily = skin.numberFont, fontWeight = skin.numberWeight,
@@ -238,14 +274,61 @@ private fun DrawScope.drawShield(skin: Skin, fraction: Float) {
     drawPath(shield, Color(0xFFD9A441), style = Stroke(s * 0.024f, join = StrokeJoin.Round))
 }
 
+/** Skull centred in the display, grown a little as it fades in. [part] is its share of the space. */
+private fun DrawScope.drawSkull(color: Color, strength: Float, part: Float) {
+    if (strength <= 0f) return
+    val s = size.minDimension * part
+    fun x(v: Float) = center.x + (v - 0.5f) * s
+    fun y(v: Float) = center.y + (v - 0.5f) * s
+    val path = Path().apply {
+        fillType = PathFillType.EvenOdd
+        fun curve(a: Float, b: Float, c: Float, d: Float, e: Float, f: Float) = cubicTo(x(a), y(b), x(c), y(d), x(e), y(f))
+        moveTo(x(0.5f), y(0.03f))
+        curve(0.78f, 0.03f, 0.95f, 0.21f, 0.95f, 0.45f)
+        curve(0.95f, 0.58f, 0.90f, 0.65f, 0.82f, 0.68f)
+        curve(0.77f, 0.70f, 0.76f, 0.73f, 0.75f, 0.78f)
+        lineTo(x(0.73f), y(0.91f))
+        curve(0.72f, 0.95f, 0.69f, 0.97f, 0.65f, 0.97f)
+        lineTo(x(0.35f), y(0.97f))
+        curve(0.31f, 0.97f, 0.28f, 0.95f, 0.27f, 0.91f)
+        lineTo(x(0.25f), y(0.78f))
+        curve(0.24f, 0.73f, 0.23f, 0.70f, 0.18f, 0.68f)
+        curve(0.10f, 0.65f, 0.05f, 0.58f, 0.05f, 0.45f)
+        curve(0.05f, 0.21f, 0.22f, 0.03f, 0.5f, 0.03f)
+        close()
+        // Eye sockets, mirrored.
+        for (m in listOf(1f, -1f)) {
+            fun mx(v: Float) = 0.5f + (v - 0.5f) * m
+            moveTo(x(mx(0.16f)), y(0.47f))
+            curve(mx(0.19f), 0.40f, mx(0.36f), 0.43f, mx(0.42f), 0.51f)
+            curve(mx(0.44f), 0.59f, mx(0.37f), 0.65f, mx(0.28f), 0.64f)
+            curve(mx(0.18f), 0.63f, mx(0.14f), 0.56f, mx(0.16f), 0.47f)
+            close()
+        }
+        // Nose.
+        moveTo(x(0.5f), y(0.60f))
+        curve(0.53f, 0.63f, 0.58f, 0.70f, 0.56f, 0.73f)
+        curve(0.54f, 0.75f, 0.52f, 0.73f, 0.5f, 0.71f)
+        curve(0.48f, 0.73f, 0.46f, 0.75f, 0.44f, 0.73f)
+        curve(0.42f, 0.70f, 0.47f, 0.63f, 0.5f, 0.60f)
+        close()
+        // Gaps between the teeth.
+        for (gap in listOf(0.38f, 0.46f, 0.54f, 0.62f)) {
+            addRect(Rect(x(gap - 0.011f), y(0.82f), x(gap + 0.011f), y(0.94f)))
+        }
+    }
+    val grown = 0.85f + 0.15f * (strength / SKULL_BEHIND).coerceAtMost(1f)
+    scale(grown, center) { drawPath(path, color, alpha = strength) }
+}
+
 @Composable
-private fun SegmentReadout(skin: Skin, hp: Int, fraction: Float, caption: String, side: Dp) {
+private fun SegmentReadout(skin: Skin, hp: Int, fraction: Float, caption: String?, side: Dp, skullStrength: Float) {
     Column(
-        Modifier.width(side),
+        Modifier.width(side).drawBehind { drawSkull(skin.skull, skullStrength, 1f) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(side * 0.05f),
     ) {
-        val digits = hp.toString().padStart(3, ' ')
+        val digits = hpText(hp).padStart(3, ' ')
         val color = if (fraction <= 0.25f) skin.damage else skin.accent
         Canvas(Modifier.size(side * 0.88f, side * 0.46f)) { drawSegments(digits, color) }
         Canvas(Modifier.size(side * 0.88f, side * 0.09f)) {
@@ -258,12 +341,13 @@ private fun SegmentReadout(skin: Skin, hp: Int, fraction: Float, caption: String
                 drawRect(color.copy(alpha = if (lit) 1f else 0.13f), Offset(i * (w + gap), 0f), Size(w, size.height))
             }
         }
-        Caption(caption, side, skin.muted, width = side)
+        if (caption != null) Caption(caption, side, skin.muted, width = side)
     }
 }
 
 // Segments a..g (top, top-right, bottom-right, bottom, bottom-left, top-left, middle) as bits 0..6.
 private val SEGMENTS = intArrayOf(0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F)
+private const val MINUS = 0x40
 
 private fun DrawScope.drawSegments(text: String, color: Color) {
     val cell = minOf(size.width / text.length, size.height * 0.68f)
@@ -273,7 +357,7 @@ private fun DrawScope.drawSegments(text: String, color: Color) {
     val left = (size.width - cell * text.length) / 2 + (cell - w) / 2
     val top = (size.height - h) / 2
     text.forEachIndexed { index, char ->
-        val mask = char.digitToIntOrNull()?.let { SEGMENTS[it] } ?: 0
+        val mask = if (char == '−') MINUS else char.digitToIntOrNull()?.let { SEGMENTS[it] } ?: 0
         val x = left + index * cell
         val half = h / 2
         fun segment(bit: Int, ax: Float, ay: Float, bx: Float, by: Float) {

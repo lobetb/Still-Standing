@@ -49,6 +49,7 @@ class Skin(
     val onHeal: Color,
     val damage: Color,
     val onDamage: Color,
+    val skull: Color,
     val font: FontFamily,
     val numberFont: FontFamily = font,
     val numberWeight: FontWeight = FontWeight.Bold,
@@ -74,6 +75,7 @@ private val normalLight = Skin(
     accent = Color(0xFF22303C), onAccent = Color(0xFFFFFFFF),
     heal = Color(0xFF1A7F4E), onHeal = Color(0xFFFFFFFF),
     damage = Color(0xFFC4323A), onDamage = Color(0xFFFFFFFF),
+    skull = Color(0xFFBCC6CF),
     font = FontFamily.SansSerif,
     buttonShape = RoundedCornerShape(18.dp), panelShape = RoundedCornerShape(20.dp),
 )
@@ -85,6 +87,7 @@ private val normalDark = Skin(
     accent = Color(0xFFDCE6EE), onAccent = Color(0xFF18222C),
     heal = Color(0xFF56C98D), onHeal = Color(0xFF06291A),
     damage = Color(0xFFF0787C), onDamage = Color(0xFF3B0A0D),
+    skull = Color(0xFF4A5865),
     font = FontFamily.SansSerif,
     buttonShape = RoundedCornerShape(18.dp), panelShape = RoundedCornerShape(20.dp),
 )
@@ -97,6 +100,7 @@ private val scifi = Skin(
     accent = Color(0xFF59F093), onAccent = Color(0xFF02140A),
     heal = Color(0xFF59F093), onHeal = Color(0xFF59F093),
     damage = Color(0xFFFF9A3D), onDamage = Color(0xFFFF9A3D),
+    skull = Color(0xFF5C3212),
     font = FontFamily.Monospace,
     buttonShape = CutCornerShape(topStart = 14.dp, bottomEnd = 14.dp),
     panelShape = CutCornerShape(topStart = 18.dp, topEnd = 18.dp),
@@ -110,6 +114,7 @@ private val steampunk = Skin(
     accent = Color(0xFFD3A24A), onAccent = Color(0xFF2A1808),
     heal = Color(0xFF5E9C8A), onHeal = Color(0xFF0B211B),
     damage = Color(0xFFC96F45), onDamage = Color(0xFF2B0E04),
+    skull = Color(0xFFBF9C63),
     font = condensed, numberFont = FontFamily.Serif, labelWeight = FontWeight.Bold,
     buttonShape = RoundedCornerShape(10.dp), panelShape = RoundedCornerShape(12.dp),
 )
@@ -122,6 +127,7 @@ private val futuristic = Skin(
     accent = Color(0xFF4A3CF0), onAccent = Color(0xFFFFFFFF),
     heal = Color(0xFF00707F), onHeal = Color(0xFF00707F),
     damage = Color(0xFFC01F6E), onDamage = Color(0xFFC01F6E),
+    skull = Color(0xFFC2B8F3),
     font = light, numberWeight = FontWeight.Light, labelWeight = FontWeight.Medium,
     buttonShape = RoundedCornerShape(percent = 50), panelShape = RoundedCornerShape(32.dp),
 )
@@ -134,6 +140,7 @@ private val medieval = Skin(
     accent = Color(0xFF5A3518), onAccent = Color(0xFFF8EBCB),
     heal = Color(0xFF3F5F2C), onHeal = Color(0xFFF8EBCB),
     damage = Color(0xFF8C1C1C), onDamage = Color(0xFFF8EBCB),
+    skull = Color(0xFF87684A),
     font = FontFamily.Serif,
     buttonShape = CutCornerShape(10.dp), panelShape = CutCornerShape(14.dp),
 )

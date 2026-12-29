@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -44,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
@@ -269,7 +272,13 @@ private fun DrawScope.drawDie(sides: Int, skin: Skin) {
 // ---- Settings ----
 
 @Composable
-fun SettingsSheet(current: SkinId, onSkin: (SkinId) -> Unit, onDismiss: () -> Unit) {
+fun SettingsSheet(
+    current: SkinId,
+    skull: SkullOptions,
+    onSkin: (SkinId) -> Unit,
+    onSkull: (SkullOptions) -> Unit,
+    onDismiss: () -> Unit,
+) {
     Sheet(onDismiss) {
         SectionTitle(stringResource(R.string.language))
         val french = LocalConfiguration.current.locales[0].language == "fr"
@@ -289,12 +298,34 @@ fun SettingsSheet(current: SkinId, onSkin: (SkinId) -> Unit, onDismiss: () -> Un
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SkinId.entries.forEach { id -> SkinRow(id, id == current) { onSkin(id) } }
         }
+
+        SectionTitle(stringResource(R.string.at_zero_hp))
+        Column {
+            SwitchRow(stringResource(R.string.show_skull), skull.shown) { onSkull(skull.copy(shown = it)) }
+            SwitchRow(stringResource(R.string.animate_skull), skull.animated, enabled = skull.shown) {
+                onSkull(skull.copy(animated = it))
+            }
+        }
     }
 }
 
 @Composable
 private fun SectionTitle(text: String) =
     Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+
+@Composable
+private fun SwitchRow(text: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .alpha(if (enabled) 1f else 0.4f)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Switch(checked, onCheckedChange = null, enabled = enabled)
+    }
+}
 
 @Composable
 private fun SkinRow(id: SkinId, selected: Boolean, onClick: () -> Unit) {

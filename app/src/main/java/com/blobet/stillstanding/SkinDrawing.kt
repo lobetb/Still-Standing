@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.LocalContentColor
@@ -159,6 +160,7 @@ fun SkinButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     selected: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     val skin = LocalSkin.current
@@ -173,7 +175,7 @@ fun SkinButton(
             .then(if (look.border != null) Modifier.border(look.border, skin.buttonShape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .drawBehind { if (rivets) drawRivets(look.content) }
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {

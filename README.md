@@ -3,6 +3,11 @@
 Android HP tracker for any game: set your base HP, then add or remove 1, 5 or 10 with one tap.
 
 - The game is saved, so closing the app doesn't lose it. Undo steps back through changes.
+- Up to 4 players on one screen, each with their own HP and undo. Panels can be turned
+  to face each player around the table.
+- At 0 HP a skull fades in, and stays in the background if HP goes negative. The skull and its
+  animation can each be turned off in the settings.
+- A light bulb button keeps the screen on while the app is open.
 - Dice: d4 to d100, or any number of sides from 2 to 9999, up to 20 at once.
 - Skins: normal (follows the system light/dark theme), sci-fi, steampunk, futuristic, medieval fantasy.
 - English and French.
